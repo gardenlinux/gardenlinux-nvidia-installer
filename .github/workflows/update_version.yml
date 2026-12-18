@@ -8,8 +8,17 @@ jobs:
   update-version:
     runs-on: ubuntu-latest
     steps:
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.PR_PUSH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PR_PUSH_APP_PRIV_KEY }}
+
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Install Pip packages
         run: pip install html2text pyyaml requests
@@ -26,13 +35,6 @@ jobs:
           GVISOR_VERSION_UPDATE=$(echo "$OUTPUT" | grep "GVISOR_VERSION_UPDATE" | cut -d'=' -f2)
 
           echo "has_update=$([[ $GARDENLINUX_VERSION_UPDATE == 'true' || $NVIDIA_DRIVER_VERSION_UPDATE == 'true' || $NVIDIA_FS_VERSION_UPDATE == 'true' || $GVISOR_VERSION_UPDATE == 'true' ]] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
-
-      - name: Generate app token
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: ${{ vars.PR_PUSH_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PR_PUSH_APP_PRIV_KEY }}
 
       - name: Add versions commit to release branch
         if: ${{ steps.update-version.outputs.has_update == 'true' }}
