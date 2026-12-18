@@ -48,11 +48,17 @@ jobs:
     needs: determine-version
     runs-on: ubuntu-latest
     steps:
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.PR_PUSH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PR_PUSH_APP_PRIV_KEY }}
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          # Use a token that allows pushing to protected branches if needed
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -123,7 +129,7 @@ jobs:
 
       - name: Commit and create PR for updated files
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ needs.determine-version.outputs.new_tag }}
         run: |
           source .ci/git_ops.sh
